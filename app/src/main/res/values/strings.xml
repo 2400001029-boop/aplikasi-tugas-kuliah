@@ -1,0 +1,19 @@
+<resources>
+    <string name="app_name">Rilassati</string>
+    <string name="tagline_subtitle">Online Counseling Prokrastinasi Akademik Mahasiswa</string>
+    <string name="auth_title">Mulai Langkah Kecil Hari Ini</string>
+    <string name="auth_description">Kenali pemicu menunda tugas kuliah, kelola fokus belajarmu, dan konsultasi aman bersama Konselor Salsa Putri.</string>
+    <string name="auth_google_button">Masuk dengan Google</string>
+    <string name="auth_counselor_button">Login Konselor</string>
+    <string name="auth_privacy_note">Catatan pribadi dan mood harianmu tersimpan privat dan hanya dibagikan ke konselor jika kamu memilih Bagikan ke Konselor.</string>
+    <string name="nav_home">Beranda</string>
+    <string name="nav_chat">Konseling</string>
+    <string name="nav_tools">Tools</string>
+    <string name="nav_relax">Relaksasi</string>
+    <string name="action_whatsapp_counselor">Hubungi Salsa Putri via WhatsApp</string>
+    <string name="action_share_to_counselor">Bagikan ke Konselor</string>
+    <string name="action_sign_out">Keluar</string>
+    <string name="cd_hero_banner">Ilustrasi ruang belajar tenang dengan tanaman hijau</string>
+    <string name="cd_counselor_avatar">Foto profil konselor Salsa Putri</string>
+    <string name="cd_empty_journal">Ilustrasi buku catatan dan secangkir teh hangat</string>
+</resources>

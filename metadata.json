@@ -1,0 +1,6 @@
+{
+  "name": "Rilassati",
+  "description": "Aplikasi konseling mahasiswa dan kesehatan mental dengan fitur chat, penjadwalan, mood tracker, materi edukasi, focus timer, task breakdown, dan catatan pra-konseling.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

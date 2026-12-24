@@ -1,0 +1,374 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidTimestamp(ts) {
+      return ts is timestamp && ts <= request.time;
+    }
+
+    function isCounselor() {
+      return isSignedIn() && (
+        (('email_verified' in request.auth.token) && request.auth.token.email_verified == true && ('email' in request.auth.token) && request.auth.token.email == '2400001029@webmail.uad.ac.id') ||
+        exists(/databases/$(database)/documents/counselors/$(request.auth.uid))
+      );
+    }
+
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             data.email is string && data.email.size() <= 150 &&
+             data.role in ['konseli', 'konselor'] &&
+             (!('photoUrl' in data) || (data.photoUrl is string && data.photoUrl.size() <= 500)) &&
+             (!('faculty' in data) || (data.faculty is string && data.faculty.size() <= 100)) &&
+             (!('campusNim' in data) || (data.campusNim is string && data.campusNim.size() <= 40)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidCounselorProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.specialization is string && data.specialization.size() >= 1 && data.specialization.size() <= 200 &&
+             data.whatsappNumber is string && data.whatsappNumber.size() >= 6 && data.whatsappNumber.size() <= 25 &&
+             data.active is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidChatRoom(data) {
+      return data.studentId is string && data.studentId.size() >= 1 && data.studentId.size() <= 128 &&
+             data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 100 &&
+             data.lastMessage is string && data.lastMessage.size() <= 500 &&
+             data.lastSenderRole in ['konseli', 'konselor', 'assistant'] &&
+             data.unreadByCounselor is int && data.unreadByCounselor >= 0 && data.unreadByCounselor <= 10000 &&
+             data.unreadByStudent is int && data.unreadByStudent >= 0 && data.unreadByStudent <= 10000 &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidChatMessage(data) {
+      return data.studentId is string && data.studentId.size() >= 1 && data.studentId.size() <= 128 &&
+             data.senderId is string && data.senderId.size() >= 1 && data.senderId.size() <= 128 &&
+             data.senderName is string && data.senderName.size() >= 1 && data.senderName.size() <= 100 &&
+             data.senderRole in ['konseli', 'konselor', 'assistant'] &&
+             data.text is string && data.text.size() <= 6000 &&
+             data.mediaType in ['text', 'image', 'voice', 'video', 'pdf'] &&
+             (!('mediaUrl' in data) || (data.mediaUrl is string && data.mediaUrl.size() <= 1000)) &&
+             (!('mediaName' in data) || (data.mediaName is string && data.mediaName.size() <= 200)) &&
+             (!('durationSec' in data) || (data.durationSec is int && data.durationSec >= 0 && data.durationSec <= 3600)) &&
+             isValidTimestamp(data.createdAt);
+    }
+
+    function isValidSchedule(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 100 &&
+             data.counselorName is string && data.counselorName.size() >= 1 && data.counselorName.size() <= 100 &&
+             data.topic is string && data.topic.size() >= 3 && data.topic.size() <= 200 &&
+             data.sessionMode in ['Chat', 'Video Call', 'Tatap Muka'] &&
+             data.scheduledDate is string && data.scheduledDate.size() >= 4 && data.scheduledDate.size() <= 40 &&
+             data.timeSlot is string && data.timeSlot.size() >= 3 && data.timeSlot.size() <= 30 &&
+             data.status in ['PENDING', 'CONFIRMED', 'COMPLETED', 'CANCELLED'] &&
+             (!('counselorNote' in data) || (data.counselorNote is string && data.counselorNote.size() <= 500)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidEducationModule(data) {
+      return data.title is string && data.title.size() >= 3 && data.title.size() <= 150 &&
+             data.category in ['Kecemasan', 'Manajemen Stres', 'Fokus & Akademik', 'Regulasi Emosi', 'Mindfulness'] &&
+             data.summary is string && data.summary.size() >= 5 && data.summary.size() <= 400 &&
+             data.content is string && data.content.size() >= 10 && data.content.size() <= 8000 &&
+             data.mediaType in ['article', 'video', 'audio', 'pdf'] &&
+             (!('mediaUrl' in data) || (data.mediaUrl is string && data.mediaUrl.size() <= 1000)) &&
+             (!('mediaName' in data) || (data.mediaName is string && data.mediaName.size() <= 200)) &&
+             data.durationMinutes is int && data.durationMinutes >= 1 && data.durationMinutes <= 180 &&
+             data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 100 &&
+             data.authorId is string && data.authorId.size() >= 1 && data.authorId.size() <= 128 &&
+             data.published is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidMoodEntry(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.moodLevel is int && data.moodLevel >= 1 && data.moodLevel <= 5 &&
+             data.moodLabel is string && data.moodLabel.size() >= 1 && data.moodLabel.size() <= 40 &&
+             data.emotions is list && data.emotions.size() <= 6 && (data.emotions.size() == 0 || data.emotions[0] is string) &&
+             data.journalNote is string && data.journalNote.size() <= 2000 &&
+             data.energyLevel is int && data.energyLevel >= 1 && data.energyLevel <= 5 &&
+             data.sleepHours is int && data.sleepHours >= 0 && data.sleepHours <= 24 &&
+             data.sharedToCounselor is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidSharedWellness(data) {
+      return data.studentId is string && data.studentId.size() >= 1 && data.studentId.size() <= 128 &&
+             data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 100 &&
+             data.shareType in ['mood', 'pre_counseling_note'] &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 150 &&
+             data.summary is string && data.summary.size() >= 1 && data.summary.size() <= 3000 &&
+             (!('moodLevel' in data) || (data.moodLevel is int && data.moodLevel >= 0 && data.moodLevel <= 5)) &&
+             (!('emotions' in data) || (data.emotions is list && data.emotions.size() <= 6 && (data.emotions.size() == 0 || data.emotions[0] is string))) &&
+             data.counselorAcknowledged is bool &&
+             (!('counselorFeedback' in data) || (data.counselorFeedback is string && data.counselorFeedback.size() <= 1000)) &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    function isValidProgressItem(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 150 &&
+             data.description is string && data.description.size() <= 500 &&
+             data.category is string && data.category.size() >= 1 && data.category.size() <= 50 &&
+             data.progressPercent is int && data.progressPercent >= 0 && data.progressPercent <= 100 &&
+             data.completed is bool &&
+             data.assignedByCounselor is bool &&
+             isValidTimestamp(data.createdAt) &&
+             isValidTimestamp(data.updatedAt);
+    }
+
+    // 1. User Profiles
+    match /users/{userId} {
+      allow get: if isSignedIn() && (isOwner(userId) || isCounselor());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isCounselor());
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isOwner(userId) &&
+                       incoming().userId == request.auth.uid &&
+                       (incoming().role == 'konseli' || isCounselor()) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'email', 'role', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'email', 'photoUrl', 'faculty', 'campusNim', 'role', 'createdAt', 'updatedAt']) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (isOwner(userId) &&
+                          incoming().role == existing().role &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'email', 'photoUrl', 'faculty', 'campusNim', 'updatedAt'])) ||
+                         (isCounselor() &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'faculty', 'campusNim', 'role', 'updatedAt']))
+                       );
+
+      allow delete: if isOwner(userId) || isCounselor();
+
+      // 6. Strictly Private Student Mood Tracker (NEVER accessible by Counselor unless explicitly copied to /shared_wellness)
+      match /moods/{moodId} {
+        allow get, list: if isSignedIn() && isOwner(userId);
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(moodId) &&
+                         isOwner(userId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll(['userId', 'moodLevel', 'moodLabel', 'emotions', 'journalNote', 'energyLevel', 'sleepHours', 'sharedToCounselor', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'moodLevel', 'moodLabel', 'emotions', 'journalNote', 'energyLevel', 'sleepHours', 'sharedToCounselor', 'createdAt', 'updatedAt']) &&
+                         isValidMoodEntry(incoming());
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(moodId) &&
+                         isOwner(userId) &&
+                         isValidMoodEntry(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['moodLevel', 'moodLabel', 'emotions', 'journalNote', 'energyLevel', 'sleepHours', 'sharedToCounselor', 'updatedAt']);
+
+        allow delete: if isSignedIn() && isOwner(userId);
+      }
+
+      // 8. Student Counseling Progress Milestones
+      match /progress/{progressId} {
+        allow get, list: if isSignedIn() && (isOwner(userId) || isCounselor());
+
+        allow create: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(progressId) &&
+                         (isOwner(userId) || isCounselor()) &&
+                         incoming().userId == userId &&
+                         (incoming().assignedByCounselor == false || isCounselor()) &&
+                         incoming().keys().hasAll(['userId', 'title', 'description', 'category', 'progressPercent', 'completed', 'assignedByCounselor', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'title', 'description', 'category', 'progressPercent', 'completed', 'assignedByCounselor', 'createdAt', 'updatedAt']) &&
+                         isValidProgressItem(incoming());
+
+        allow update: if isSignedIn() &&
+                         isValidId(userId) &&
+                         isValidId(progressId) &&
+                         (isOwner(userId) || isCounselor()) &&
+                         isValidProgressItem(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['title', 'description', 'category', 'progressPercent', 'completed', 'updatedAt']);
+
+        allow delete: if isSignedIn() && (isOwner(userId) || isCounselor());
+      }
+    }
+
+    // 2. Counselor Directory
+    match /counselors/{counselorId} {
+      allow get: if isSignedIn();
+      allow list: if isSignedIn() && (resource.data.active == true || isCounselor());
+
+      allow create: if isCounselor() &&
+                       isValidId(counselorId) &&
+                       incoming().keys().hasAll(['userId', 'displayName', 'title', 'specialization', 'whatsappNumber', 'active', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'displayName', 'title', 'specialization', 'whatsappNumber', 'active', 'createdAt', 'updatedAt']) &&
+                       isValidCounselorProfile(incoming());
+
+      allow update: if isCounselor() &&
+                       isValidId(counselorId) &&
+                       isValidCounselorProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'title', 'specialization', 'whatsappNumber', 'active', 'updatedAt']);
+
+      allow delete: if isCounselor();
+    }
+
+    // 3. Real-time Counseling Chat Rooms & Messages
+    match /chats/{chatId} {
+      allow get: if isSignedIn() && (isOwner(chatId) || isCounselor());
+      allow list: if isSignedIn() && (resource.data.studentId == request.auth.uid || isCounselor());
+
+      allow create: if isSignedIn() &&
+                       isValidId(chatId) &&
+                       (isOwner(chatId) || isCounselor()) &&
+                       incoming().studentId == chatId &&
+                       incoming().keys().hasAll(['studentId', 'studentName', 'lastMessage', 'lastSenderRole', 'unreadByCounselor', 'unreadByStudent', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['studentId', 'studentName', 'lastMessage', 'lastSenderRole', 'unreadByCounselor', 'unreadByStudent', 'createdAt', 'updatedAt']) &&
+                       isValidChatRoom(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(chatId) &&
+                       isValidChatRoom(incoming()) &&
+                       (isOwner(chatId) || isCounselor()) &&
+                       incoming().studentId == existing().studentId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['studentName', 'lastMessage', 'lastSenderRole', 'unreadByCounselor', 'unreadByStudent', 'updatedAt']);
+
+      allow delete: if isCounselor();
+
+      match /messages/{messageId} {
+        allow get, list: if isSignedIn() && (isOwner(chatId) || isCounselor());
+
+        allow create: if isSignedIn() &&
+                         isValidId(chatId) &&
+                         isValidId(messageId) &&
+                         (isOwner(chatId) || isCounselor()) &&
+                         incoming().studentId == chatId &&
+                         incoming().senderId == request.auth.uid &&
+                         (((incoming().senderRole == 'konseli' || incoming().senderRole == 'assistant') && isOwner(chatId)) || (incoming().senderRole == 'konselor' && isCounselor())) &&
+                         incoming().keys().hasAll(['studentId', 'senderId', 'senderName', 'senderRole', 'text', 'mediaType', 'createdAt']) &&
+                         incoming().keys().hasOnly(['studentId', 'senderId', 'senderName', 'senderRole', 'text', 'mediaType', 'mediaUrl', 'mediaName', 'durationSec', 'createdAt']) &&
+                         isValidChatMessage(incoming());
+
+        allow update, delete: if false;
+      }
+    }
+
+    // 4. Counseling Schedules
+    match /schedules/{scheduleId} {
+      allow get: if isSignedIn() && (existing().userId == request.auth.uid || isCounselor());
+      allow list: if isSignedIn() && (resource.data.userId == request.auth.uid || isCounselor());
+
+      allow create: if isSignedIn() &&
+                       isValidId(scheduleId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'PENDING' &&
+                       incoming().keys().hasAll(['userId', 'studentName', 'counselorName', 'topic', 'sessionMode', 'scheduledDate', 'timeSlot', 'status', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['userId', 'studentName', 'counselorName', 'topic', 'sessionMode', 'scheduledDate', 'timeSlot', 'status', 'counselorNote', 'createdAt', 'updatedAt']) &&
+                       isValidSchedule(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(scheduleId) &&
+                       isValidSchedule(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       (
+                         (existing().userId == request.auth.uid &&
+                          existing().status in ['PENDING', 'CONFIRMED'] &&
+                          incoming().status == 'CANCELLED' &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt'])) ||
+                         (isCounselor() &&
+                          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'counselorNote', 'scheduledDate', 'timeSlot', 'updatedAt']))
+                       );
+
+      allow delete: if isSignedIn() && (existing().userId == request.auth.uid || isCounselor());
+    }
+
+    // 5. Mental Health Education Modules
+    match /education_modules/{moduleId} {
+      allow get, list: if isSignedIn() && (resource.data.published == true || isCounselor());
+
+      allow create: if isCounselor() &&
+                       isValidId(moduleId) &&
+                       incoming().authorId == request.auth.uid &&
+                       incoming().keys().hasAll(['title', 'category', 'summary', 'content', 'mediaType', 'durationMinutes', 'authorName', 'authorId', 'published', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['title', 'category', 'summary', 'content', 'mediaType', 'mediaUrl', 'mediaName', 'durationMinutes', 'authorName', 'authorId', 'published', 'createdAt', 'updatedAt']) &&
+                       isValidEducationModule(incoming());
+
+      allow update: if isCounselor() &&
+                       isValidId(moduleId) &&
+                       isValidEducationModule(incoming()) &&
+                       incoming().authorId == existing().authorId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['title', 'category', 'summary', 'content', 'mediaType', 'mediaUrl', 'mediaName', 'durationMinutes', 'published', 'updatedAt']);
+
+      allow delete: if isCounselor();
+    }
+
+    // 7. Explicitly Shared Wellness (Mood / Pre-Counseling Note shared via "Bagikan ke Konselor")
+    match /shared_wellness/{shareId} {
+      allow get: if isSignedIn() && (existing().studentId == request.auth.uid || isCounselor());
+      allow list: if isSignedIn() && (resource.data.studentId == request.auth.uid || isCounselor());
+
+      allow create: if isSignedIn() &&
+                       isValidId(shareId) &&
+                       incoming().studentId == request.auth.uid &&
+                       incoming().counselorAcknowledged == false &&
+                       incoming().keys().hasAll(['studentId', 'studentName', 'shareType', 'title', 'summary', 'counselorAcknowledged', 'createdAt', 'updatedAt']) &&
+                       incoming().keys().hasOnly(['studentId', 'studentName', 'shareType', 'title', 'summary', 'moodLevel', 'emotions', 'counselorAcknowledged', 'counselorFeedback', 'createdAt', 'updatedAt']) &&
+                       isValidSharedWellness(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(shareId) &&
+                       isValidSharedWellness(incoming()) &&
+                       isCounselor() &&
+                       incoming().studentId == existing().studentId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['counselorAcknowledged', 'counselorFeedback', 'updatedAt']);
+
+      allow delete: if isSignedIn() && existing().studentId == request.auth.uid;
+    }
+  }
+}

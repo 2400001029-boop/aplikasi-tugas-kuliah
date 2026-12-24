@@ -1,0 +1,203 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated student (konseli) or counselor (konselor) profile.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Firebase Auth UID" },
+        "displayName": { "type": "string", "description": "Full display name" },
+        "email": { "type": "string", "description": "Google account email" },
+        "photoUrl": { "type": "string", "description": "Profile avatar URL" },
+        "faculty": { "type": "string", "description": "Student faculty or department" },
+        "campusNim": { "type": "string", "description": "Student ID number" },
+        "role": { "type": "string", "enum": ["konseli", "konselor"], "description": "User role" },
+        "createdAt": { "type": "string", "format": "date-time", "description": "Server timestamp" },
+        "updatedAt": { "type": "string", "format": "date-time", "description": "Server timestamp" }
+      },
+      "required": ["userId", "displayName", "email", "role", "createdAt", "updatedAt"]
+    },
+    "CounselorProfile": {
+      "title": "CounselorProfile",
+      "description": "Trusted counselor directory record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Counselor UID" },
+        "displayName": { "type": "string" },
+        "title": { "type": "string" },
+        "specialization": { "type": "string" },
+        "whatsappNumber": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "displayName", "title", "specialization", "whatsappNumber", "active", "createdAt", "updatedAt"]
+    },
+    "ChatRoom": {
+      "title": "ChatRoom",
+      "description": "1-on-1 counseling chat thread keyed by student UID.",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "lastMessage": { "type": "string" },
+        "lastSenderRole": { "type": "string", "enum": ["konseli", "konselor", "assistant"] },
+        "unreadByCounselor": { "type": "integer" },
+        "unreadByStudent": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentId", "studentName", "lastMessage", "lastSenderRole", "unreadByCounselor", "unreadByStudent", "createdAt", "updatedAt"]
+    },
+    "ChatMessage": {
+      "title": "ChatMessage",
+      "description": "Message inside a counseling chat room with optional multimedia attachment.",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string" },
+        "senderId": { "type": "string" },
+        "senderName": { "type": "string" },
+        "senderRole": { "type": "string", "enum": ["konseli", "konselor", "assistant"] },
+        "text": { "type": "string" },
+        "mediaType": { "type": "string", "enum": ["text", "image", "voice", "video", "pdf"] },
+        "mediaUrl": { "type": "string" },
+        "mediaName": { "type": "string" },
+        "durationSec": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentId", "senderId", "senderName", "senderRole", "text", "mediaType", "createdAt"]
+    },
+    "Schedule": {
+      "title": "Schedule",
+      "description": "Counseling appointment booking.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "counselorName": { "type": "string" },
+        "topic": { "type": "string" },
+        "sessionMode": { "type": "string", "enum": ["Chat", "Video Call", "Tatap Muka"] },
+        "scheduledDate": { "type": "string" },
+        "timeSlot": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "CONFIRMED", "COMPLETED", "CANCELLED"] },
+        "counselorNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "studentName", "counselorName", "topic", "sessionMode", "scheduledDate", "timeSlot", "status", "createdAt", "updatedAt"]
+    },
+    "EducationModule": {
+      "title": "EducationModule",
+      "description": "Mental health education article, worksheet, or multimedia resource.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "category": { "type": "string", "enum": ["Kecemasan", "Manajemen Stres", "Fokus & Akademik", "Regulasi Emosi", "Mindfulness"] },
+        "summary": { "type": "string" },
+        "content": { "type": "string" },
+        "mediaType": { "type": "string", "enum": ["article", "video", "audio", "pdf"] },
+        "mediaUrl": { "type": "string" },
+        "mediaName": { "type": "string" },
+        "durationMinutes": { "type": "integer" },
+        "authorName": { "type": "string" },
+        "authorId": { "type": "string" },
+        "published": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "category", "summary", "content", "mediaType", "durationMinutes", "authorName", "authorId", "published", "createdAt", "updatedAt"]
+    },
+    "MoodEntry": {
+      "title": "MoodEntry",
+      "description": "Private student daily mood tracker record.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "moodLevel": { "type": "integer" },
+        "moodLabel": { "type": "string" },
+        "emotions": { "type": "array" },
+        "journalNote": { "type": "string" },
+        "energyLevel": { "type": "integer" },
+        "sleepHours": { "type": "integer" },
+        "sharedToCounselor": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "moodLevel", "moodLabel", "emotions", "journalNote", "energyLevel", "sleepHours", "sharedToCounselor", "createdAt", "updatedAt"]
+    },
+    "SharedWellness": {
+      "title": "SharedWellness",
+      "description": "Explicitly shared mood or pre-counseling note from student to counselor.",
+      "type": "object",
+      "properties": {
+        "studentId": { "type": "string" },
+        "studentName": { "type": "string" },
+        "shareType": { "type": "string", "enum": ["mood", "pre_counseling_note"] },
+        "title": { "type": "string" },
+        "summary": { "type": "string" },
+        "moodLevel": { "type": "integer" },
+        "emotions": { "type": "array" },
+        "counselorAcknowledged": { "type": "boolean" },
+        "counselorFeedback": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["studentId", "studentName", "shareType", "title", "summary", "counselorAcknowledged", "createdAt", "updatedAt"]
+    },
+    "ProgressItem": {
+      "title": "ProgressItem",
+      "description": "Counseling and wellness milestone for a student.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "title": { "type": "string" },
+        "description": { "type": "string" },
+        "category": { "type": "string" },
+        "progressPercent": { "type": "integer" },
+        "completed": { "type": "boolean" },
+        "assignedByCounselor": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "description", "category", "progressPercent", "completed", "assignedByCounselor", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "User profiles for students and counselor."
+    },
+    "/counselors/{counselorId}": {
+      "schema": { "$ref": "#/entities/CounselorProfile" },
+      "description": "Counselor directory and RBAC registry."
+    },
+    "/chats/{chatId}": {
+      "schema": { "$ref": "#/entities/ChatRoom" },
+      "description": "Counseling chat rooms indexed by student UID."
+    },
+    "/chats/{chatId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessage" },
+      "description": "Messages in a counseling chat room."
+    },
+    "/schedules/{scheduleId}": {
+      "schema": { "$ref": "#/entities/Schedule" },
+      "description": "Counseling schedule appointments."
+    },
+    "/education_modules/{moduleId}": {
+      "schema": { "$ref": "#/entities/EducationModule" },
+      "description": "Published mental health education modules."
+    },
+    "/users/{userId}/moods/{moodId}": {
+      "schema": { "$ref": "#/entities/MoodEntry" },
+      "description": "Private student mood logs accessible strictly by owner UID."
+    },
+    "/shared_wellness/{shareId}": {
+      "schema": { "$ref": "#/entities/SharedWellness" },
+      "description": "Moods or pre-counseling notes explicitly shared with counselor."
+    },
+    "/users/{userId}/progress/{progressId}": {
+      "schema": { "$ref": "#/entities/ProgressItem" },
+      "description": "Counseling progress milestones per student."
+    }
+  }
+}
